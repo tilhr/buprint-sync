@@ -6,7 +6,9 @@ The development branch contains preview implementations of the 0.4–0.8 roadmap
 | --- | --- |
 | Original archive | Verified all nine manifest entries and reproduced all 25 original offline tests against the operator's original workbook on Linux. |
 | Original live acceptance | The maintainer reported a successful Windows inventory capture. Its private contents and machine configuration are excluded. |
-| Public regression | Run the synthetic suite, including duplicate notes, conflicting claims, rollback after process exit, concurrent approval, interchange, reversal and restore. Install the reports extra for Excel/PDF checks. |
+| Public regression | 17 synthetic test methods passed on Linux with report dependencies installed. Coverage includes duplicate notes, conflicting claims, rollback after process exit, concurrent approval, interchange, reversal and restore. PDF text extraction independently confirmed the synthetic spool ID, remaining grams and capacity. |
+| Portable install | Built the wheel locally, installed it without an index into an empty Linux virtual environment and ran init, add, ingest, approve, usage, backup, restore and doctor from outside the source directory. |
+| Private replay | The public workbook bridge reproduced the supplied export on vendor, series, RGB, remaining and original grams. Input hashes were unchanged. |
 | Local Windows capture | Pending on the exact public build. Record Windows, Studio, Python and PowerShell versions, commit and layout. |
 | Release integrity | Build the source distribution twice from the same commit with `python tools/package.py NEW.zip` in a Git checkout. Compare SHA-256. Verify clean extraction, a fresh virtual environment, checksum and optional dependency advisories before a stable release. |
 

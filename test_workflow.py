@@ -1,4 +1,4 @@
-import csv
+from contextlib import closing
 import io
 import json
 import os
@@ -83,7 +83,7 @@ class WorkflowTests(unittest.TestCase):
         with session(restored, write=False) as db:
             self.assertEqual(stock(db), [ROW])
         self.cli("restore", copy, ok=False)
-        with sqlite3.connect(copy) as db:
+        with closing(sqlite3.connect(copy)) as db, db:
             db.execute("PRAGMA user_version=99")
         bad = self.root / "invalid.db"
         with self.assertRaises(SyncError):

@@ -1,3 +1,4 @@
+from contextlib import closing
 import sqlite3
 import tempfile
 import unittest
@@ -66,7 +67,7 @@ class InventoryTests(unittest.TestCase):
             add_spool(db, {**ROW, "id": "FL-90-03"})
         with session(self.path, write=False) as db:
             self.assertEqual(len(stock(db)), 1)
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("DROP TABLE setting")
             db.execute("PRAGMA user_version=1")
         with session(self.path, upgrade=True) as db:

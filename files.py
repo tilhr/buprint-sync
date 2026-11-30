@@ -16,7 +16,7 @@ def new_file(path):
         stage = Path(folder) / path.name
         yield stage
         stage.chmod(0o600)
-        with stage.open("rb") as stream:
+        with stage.open("r+b") as stream:
             os.fsync(stream.fileno())
         # Atomic create-if-absent. Use a local filesystem supporting hard links.
         os.link(stage, path)

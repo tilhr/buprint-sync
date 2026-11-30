@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "buprint-sync"
+version = "0.8.0.dev1"
+description = "Local filament inventory and operator-reviewed spool reconciliation"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+readme = "README.md"
+dependencies = []
+
+[project.optional-dependencies]
+reports = ["openpyxl==3.1.5", "reportlab==4.4.9"]
+
+[project.scripts]
+buprint = "buprint:main"
+
+[tool.setuptools]
+py-modules = ["buprint", "inventory", "files", "reports", "studio_bridge", "offline_engine"]
+license-files = ["LICENSE", "THIRD_PARTY_LICENSE.txt", "NOTICE"]

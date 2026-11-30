@@ -12,28 +12,44 @@ def mass(v):
     if not math.isfinite(n) or n<0: raise SyncError('Invalid numeric field.')
     return int(n) if n.is_integer() else n
 
+def workbook_xml(archive, name):
+    data = archive.read(name)
+    # Excel XML data contains no document type or entity declarations.
+    if b"<!DOCTYPE" in data.upper().replace(b"\x00", b""):
+        raise SyncError("Unsupported XML declaration.")
+    try:
+        return ET.fromstring(data)
+    except ET.ParseError:
+        raise SyncError("Malformed workbook XML.") from None
+
+
 def read_master(path):
+    if path.stat().st_size > 40_000_000:
+        raise SyncError("Workbook exceeds size limit.")
     with zipfile.ZipFile(path) as z:
         if len(z.infolist())>1000 or sum(x.file_size for x in z.infolist())>100_000_000: raise SyncError('Workbook exceeds safety limit.')
-        wb=ET.fromstring(z.read('xl/workbook.xml'))
+        wb=workbook_xml(z, 'xl/workbook.xml')
         sheet=next((s for s in wb.findall('x:sheets/x:sheet',NS) if s.get('name')=='Spool Inventory'),None)
         if sheet is None: raise SyncError('Spool Inventory sheet not found.')
         rid=sheet.get('{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id')
-        rel=ET.fromstring(z.read('xl/_rels/workbook.xml.rels'))
+        rel=workbook_xml(z, 'xl/_rels/workbook.xml.rels')
         target=next((x.get('Target') for x in rel if x.get('Id')==rid),None)
         if not target: raise SyncError('Worksheet relationship not found.')
         target=target.lstrip('/') if target.startswith('/') else posixpath.normpath(posixpath.join('xl',target))
         if not target.startswith('xl/'): raise SyncError('Unexpected worksheet path.')
         ss=[]
         if 'xl/sharedStrings.xml' in z.namelist():
-            ss=[''.join(t.text or '' for t in s.findall('.//x:t',NS)) for s in ET.fromstring(z.read('xl/sharedStrings.xml')).findall('x:si',NS)]
+            ss=[''.join(t.text or '' for t in s.findall('.//x:t',NS)) for s in workbook_xml(z, 'xl/sharedStrings.xml').findall('x:si',NS)]
         rows=[]; head=None; ids=set()
-        for row in ET.fromstring(z.read(target)).findall('x:sheetData/x:row',NS):
+        for row in workbook_xml(z, target).findall('x:sheetData/x:row',NS):
             cells={}
             for c in row.findall('x:c',NS):
                 col=re.match(r'[A-Z]+',c.get('r','')); v=c.findtext('x:v',default='',namespaces=NS)
                 if not col: continue
-                if c.get('t')=='s': v=ss[int(v)]
+                if c.get('t')=='s':
+                    if not v.isascii() or not v.isdecimal() or len(v)>9 or int(v)>=len(ss):
+                        raise SyncError('Invalid shared string reference.')
+                    v=ss[int(v)]
                 elif c.get('t')=='inlineStr': v=''.join(t.text or '' for t in c.findall('.//x:t',NS))
                 cells[col.group()]=v
             if 'Spool ID' in cells.values(): head={v:k for k,v in cells.items()}; continue

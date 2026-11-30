@@ -17,3 +17,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest -v
+      - name: Exercise optional reports and installed CLI
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        run: |
+          python -m pip install ".[reports]"
+          python -m unittest -v test_workflow.WorkflowTests.test_reports
+          buprint --help

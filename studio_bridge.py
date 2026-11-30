@@ -1,5 +1,5 @@
 """Local-only Bambu Studio UI text capture reconciliation. No cloud requests."""
-import argparse, hashlib, json, re, sys, tempfile, shutil
+import argparse, hashlib, json, re, sys, tempfile, shutil, zipfile
 from pathlib import Path
 from datetime import datetime, timezone
 from collections import Counter
@@ -81,6 +81,7 @@ def parse_inventory(text):
     return rows,groups
 
 def run(master, first, second, expected, out, fixture=False):
+    require(master.stat().st_size<=40_000_000,'Workbook exceeds size limit.')
     digest=hashlib.sha256(master.read_bytes()).hexdigest(); m=read_master(master)
     a,ga=parse_inventory(first); b,gb=parse_inventory(second)
     require(a==b and ga==gb,'Two UI captures disagree; retry after inventory settles.')
@@ -116,6 +117,6 @@ def main():
         s,d=run(a.master,a.first.read_text(encoding='utf-8-sig'),a.second.read_text(encoding='utf-8-sig'),a.expected_count,a.out,a.fixture)
         print(json.dumps(s,indent=2));print('Private output:',d)
         return 0
-    except (SyncError,OSError,ValueError,KeyError,TypeError) as e:
+    except (SyncError,OSError,ValueError,KeyError,TypeError,zipfile.BadZipFile) as e:
         print('STOP:',str(e) if isinstance(e,SyncError) else type(e).__name__,file=sys.stderr);return 1
 if __name__=='__main__':sys.exit(main())

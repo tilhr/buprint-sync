@@ -1,45 +1,61 @@
 # buprint Sync
 
-Read the filament inventory visible in Bambu Studio, check it against a local inventory, and review which records belong to the same physical spool. Independent community software by Tyler Rodgers and contributors. MIT licensed.
+A local filament inventory for people who want to know which physical spool a slicer record belongs to and how much filament remains. The inventory lives in a SQLite file you control. You can use it with physical measurements alone, or reconcile it against the spools visible in Bambu Studio.
 
-## Development preview
+**Development preview.** The portable inventory engine and read-only Windows capture adapter are available in source. The public build is awaiting live Windows qualification. The tagged 0.3.2 bridge remains available for comparison. Independent community project under the MIT License.
 
-The Windows capture adapter reads the English Filament Manager twice using UI Automation. The Python engine checks that the parsed records agree, compares the count with the operator's count and verifies subtotals when groups are expanded. Identical spools stay separate. Candidate matches are suggestions for physical review. Bambu Studio manages its own network connections. The bridge works without another cloud account, a printer connection or a hosted service.
+## Try a complete review
+
+From an extracted source checkout, use Python 3.10 or later. The following commands start an inventory in the current directory, use an invented Studio transcript, and approve one physical spool. The `ingest` command takes two files because live capture reads the view twice. Passing the same example twice is a synthetic replay.
+
+```sh
+python buprint.py init
+python buprint.py add --id FL-90-01 --brand "Example Works" --material PETG --color 336677 --initial-g 750 --remaining-g 500 --source measured
+python buprint.py ingest demo examples/flat.txt examples/flat.txt --count 3
+python buprint.py review demo
+python buprint.py --dry-run approve demo 1 FL-90-01
+python buprint.py approve demo 1 FL-90-01
+python buprint.py usage
+```
+
+The capture has three rows and 590 g of filament. Only one physical spool is registered. After approval, its balance is **425 g** and the report shows **75 g estimated consumption**. The other rows stay unresolved. The two demo PLA spools deliberately share a color. Capture observations do not create inventory or spend stock by themselves.
+
+## How data moves
 
 ```mermaid
 flowchart TD
-  S["Visible Studio inventory"] --> A["Windows capture adapter"]
-  A --> P["Two-read validation"]
-  P --> R["Local reconciliation"]
-  M["Inventory workbook"] --> R
-  R --> O["CSV review and JSON snapshot"]
+  S["Studio Filament Manager"] --> U["Windows capture adapter"]
+  U --> V["Two-read validation"]
+  V --> Q["Snapshot review"]
+  L["Physical spool label"] --> Q
+  Q -->|Operator approval| D["Local SQLite history"]
+  M["Manual weighing or inventory import"] --> D
+  D --> R["Stock, usage and document exports"]
 ```
 
-## Try it locally
+A spool ID belongs to one physical spool. A row position belongs to one named capture. Approvals record both, and the original decision remains in history after a reversal. Studio's own syncing and network access are independent of buprint.
 
-Download the repository or clone it with Git. From the checkout, use Python 3.10 or newer. The bridge and its test suite use Python's standard library.
+## Windows capture
 
-```sh
-python -m unittest -v
-python -c "from pathlib import Path; from studio_bridge import parse_inventory; r, _ = parse_inventory(Path('examples/flat.txt').read_text(encoding='utf-8')); print(len(r), sum(s['netWeight'] for s in r))"
-```
-
-The invented inventory has three spools with 590 g remaining. The examples cover one depleted spool and two visually identical spools.
-
-## Capture on Windows
-
-Open one Bambu Studio window in a signed-in interactive desktop session. Select **Filament Manager → All**, clear filters, show every record on a single page, then turn grouping off or expand every group. Count the rows, including depleted spools. Leave the view unchanged. In Windows PowerShell 5.1 with the Python launcher installed, run from the checkout:
+Open one Studio window. Select **Filament Manager → All**, clear filters, display every spool on one page, and turn off grouping or expand every group. Independently count the rows, including depleted spools. Use an interactive Windows PowerShell 5.1 session with the Python launcher, and keep the Studio view steady.
 
 ```powershell
+py -3 buprint.py init
 $count = [int](Read-Host 'Visible spool count')
-$master = Read-Host 'Local path to your inventory workbook'
-.\Capture-Studio-r1.ps1 -Master $master -ExpectedCount $count -OutputDirectory "$env:LOCALAPPDATA\buprint\captures"
+.\Capture-Studio-r1.ps1 -Database .\buprint.sqlite -ExpectedCount $count
 ```
 
-Type `CAPTURE` to proceed. Each accepted run writes a new directory containing a summary, snapshot, inventory CSV and reconciliation CSV. The legacy workbook reader expects a sheet named **Spool Inventory** with the headers listed in `test_bridge.py`. The workbook is opened for reading. Windows execution must comply with the machine's existing script policy.
+Skip initialization when the inventory already exists. Type `CAPTURE` at the prompt. A successful database capture returns a capture reference. Review it with `py -3 buprint.py guide CAPTURE_REFERENCE`. Register and label the physical spools before taking the capture. For workbook-only reconciliation, pass `-Master` and a local `-OutputDirectory` instead of `-Database`.
 
-## Compatibility and evidence
+## Installation and compatibility
 
-The maintainer reported a successful private live capture. Public tests use invented records. A new execution on Windows with the public source and an identified Studio build is a release gate. Multiple pages, translated labels and changed UI layouts can prevent capture. Row numbers identify a position in one snapshot. A physical label or operator decision is needed to establish spool identity.
+| Component | Requirement | Evidence |
+| --- | --- | --- |
+| Portable inventory CLI | Python 3.10+, standard-library SQLite, local filesystem supporting hard links | Offline Linux regression tests and clean virtual-environment installation |
+| Live adapter | Interactive Windows desktop, PowerShell 5.1, Python launcher, supported English single-page Studio layout | Maintainer-reported private live capture. Public build needs version-specific acceptance. |
+| Excel and PDF generation | Optional Python packages in the reports extra | Synthetic export, workbook read-back and PDF checks on Linux |
+| Automation | Local command invocation and JSON output | Offline CLI tests. Live capture requires operator confirmation. |
 
-See [roadmap](ROADMAP.md), [changes](CHANGELOG.md), [contributing](CONTRIBUTING.md) and [security](SECURITY.md). The project is independent of Bambu Lab.
+Run from the checkout without installing anything, or install into a virtual environment with `python -m pip install .` for the `buprint` command. Install `python -m pip install ".[reports]"` to generate Excel and PDF documents. Package installation can download dependencies. Normal inventory operations run locally. Keep the source checkout for the PowerShell adapter and examples. Use `python -m unittest -v` to run the regression suite.
+
+[Operator guide](docs/guide.md) · [Automation contract](docs/automation.md) · [Roadmap](ROADMAP.md) · [Release acceptance](docs/acceptance.md) · [Design references](docs/design.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)

@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
+from files import new_file
 from studio_bridge import parse_inventory, require
 
 APP_ID = 0x42555052
@@ -68,16 +69,14 @@ def safety_schema(db):
 
 
 def initialize(path):
-    path = Path(path)
-    # Reserve a brand-new filename, so init cannot modify an existing database.
-    with path.open("xb"):
-        pass
-    with session(path, new=True) as db:
-        for statement in DDL:
-            db.execute(statement)
-        db.execute(f"PRAGMA application_id={APP_ID}")
-        db.execute("PRAGMA user_version=1")
-        migrate(db)
+    with new_file(path) as stage:
+        stage.touch(mode=0o600)
+        with session(stage, new=True) as db:
+            for statement in DDL:
+                db.execute(statement)
+            db.execute(f"PRAGMA application_id={APP_ID}")
+            db.execute("PRAGMA user_version=1")
+            migrate(db)
 
 
 def migrate(db):

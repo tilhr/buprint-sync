@@ -2,6 +2,7 @@ from contextlib import closing
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from inventory import *
 from studio_bridge import SyncError
@@ -31,6 +32,13 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual(stock(db)[0]["remaining_g"], 500)
             approve(db, "sample", 1, ROW["id"])
             self.assertEqual(db.execute("SELECT count(*) FROM void").fetchone()[0], 1)
+
+    def test_coarse_clock_preserves_event_order(self):
+        a, b = "2026-01-01T00:00:00.000000+00:00", "2026-01-01T00:00:00.015625+00:00"
+        with patch("inventory.now", side_effect=[a, a, b]):
+            self.assertEqual(fresh_time(a), b)
+        with patch("inventory.now", return_value=a), self.assertRaises(SyncError):
+            fresh_time(b)
 
     def test_capture_failures(self):
         with session(self.path) as db:

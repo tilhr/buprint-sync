@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import time
 import uuid
 from collections import Counter
 from contextlib import contextmanager
@@ -32,6 +33,19 @@ MAX_ROWS = 1000
 
 def now():
     return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
+def fresh_time(previous):
+    """Wait one clock tick when an older Windows clock repeats a timestamp."""
+    stamp = now()
+    if previous is None or stamp > previous:
+        return stamp
+    deadline = time.monotonic() + 0.25
+    while stamp == previous and time.monotonic() < deadline:
+        time.sleep(0.002)
+        stamp = now()
+    require(stamp > previous, "Local clock did not advance. Check the system clock and retry.")
+    return stamp
 
 
 def timestamp(value):
@@ -138,9 +152,8 @@ def record(db, sid, value, source, kind, observed=None, capture=None, position=N
     require(spool is not None, "Unknown physical spool.")
     amount = grams(value)
     require(amount <= spool["initial_g"], "Remaining weight exceeds the spool capacity.")
-    stamp = timestamp(observed) if observed else now()
-    events = active_events(db, sid)
-    previous = events[-1]
+    previous = active_events(db, sid)[-1]
+    stamp = timestamp(observed) if observed else fresh_time(previous["observed"])
     require(stamp > previous["observed"], "Observation predates or repeats the latest stock reading.")
     require(stamp <= now(), "Future observation time.")
     if kind == "reading":
@@ -169,12 +182,17 @@ def ingest(db, capture_id, first, second, expected, observed=None):
     payload = json.dumps(rows, sort_keys=True, ensure_ascii=False)
     digest = hashlib.sha256(payload.encode()).hexdigest()
     existing = db.execute("SELECT * FROM capture WHERE id=?", (capture_id,)).fetchone()
-    stamp = timestamp(observed) if observed else now()
-    require(stamp <= now(), "Future capture time.")
     if existing:
-        require(existing["digest"] == digest and (not observed or stamp == existing["observed"]),
+        require(existing["digest"] == digest and (not observed or timestamp(observed) == existing["observed"]),
                 "Capture reference already has different evidence.")
         return capture_id
+    if observed:
+        stamp = timestamp(observed)
+    else:
+        latest = db.execute("SELECT max(value) FROM (SELECT max(observed) AS value FROM event "
+                            "UNION ALL SELECT max(observed) FROM capture)").fetchone()[0]
+        stamp = fresh_time(latest)
+    require(stamp <= now(), "Future capture time.")
     db.execute("INSERT INTO capture VALUES(?,?,?,?)", (capture_id, digest, stamp, payload))
     return capture_id
 

@@ -1,0 +1,14 @@
+__pycache__/
+.venv/
+build/
+dist/
+*.egg-info/
+private*/
+*.sqlite*
+*.db
+*.xlsx
+*.pdf
+*.zip
+*.csv
+*.json
+*.log

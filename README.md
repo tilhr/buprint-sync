@@ -2,9 +2,11 @@
 
 A local filament inventory for people who want to know which physical spool a slicer record belongs to and how much filament remains. The inventory lives in a SQLite file you control. You can use it with physical measurements alone, or reconcile it against the spools visible in Bambu Studio.
 
-**Development preview.** The portable inventory engine and read-only Windows capture adapter are available in source. The public build is awaiting live Windows qualification. The tagged 0.3.2 bridge remains available for comparison. Independent community project under the MIT License.
+**Development preview. Live Windows qualification is pending.** The portable inventory engine and read-only Windows capture adapter are available in source. The tagged 0.3.2 bridge remains available for comparison. Independent community project under the MIT License.
 
 ## Try a complete review
+
+**Expected result:** One spool is approved, estimated use is **75 g**, and two rows stay unresolved. This is a synthetic replay, not a live Windows test.
 
 From an extracted source checkout, use Python 3.10 or later. The following commands start an inventory in the current directory, use an invented Studio transcript, and approve one physical spool. The `ingest` command takes two files because live capture reads the view twice. Passing the same example twice is a synthetic replay.
 
@@ -18,7 +20,7 @@ python buprint.py approve demo 1 FL-90-01
 python buprint.py usage
 ```
 
-The capture has three rows and 590 g of filament. Only one physical spool is registered. After approval, its balance is **425 g** and the report shows **75 g estimated consumption**. The other rows stay unresolved. The two demo PLA spools deliberately share a color. Capture observations do not create inventory or spend stock by themselves.
+The capture has three rows and 590 g of filament. Only one physical spool is registered. After approval, the registered spool has **425 g** remaining. The two demo PLA spools deliberately share a color. Capture observations do not create inventory or spend stock by themselves.
 
 ## How data moves
 

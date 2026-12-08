@@ -40,11 +40,16 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.13'
-      - name: Check source reproducibility and installed report dependencies
+      - name: Build and compare reproducible source archives
         run: |
           python tools/package.py preview.zip
           python tools/package.py repeat.zip
           cmp preview.zip repeat.zip
+      - name: Replay the documented example from the source ZIP
+        run: python tools/check_packaged_replay.py preview.zip
+        timeout-minutes: 2
+      - name: Check installed report dependencies
+        run: |
           python -m venv "$RUNNER_TEMP/reports"
           "$RUNNER_TEMP/reports/bin/python" -m pip install ".[reports]"
           "$RUNNER_TEMP/reports/bin/python" -m pip freeze --exclude buprint-sync > "$RUNNER_TEMP/report-deps.txt"

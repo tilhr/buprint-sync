@@ -12,6 +12,17 @@ The development branch contains preview implementations of the 0.4–0.8 roadmap
 | Local Windows capture | Pending on the exact public build. Record Windows, Studio, Python and PowerShell versions, commit and layout. |
 | Release integrity | Build the source distribution twice from the same commit with `python tools/package.py NEW.zip` in a Git checkout. Compare SHA-256. Verify clean extraction, a fresh virtual environment, checksum and optional dependency advisories before a stable release. |
 
+## Packaged source smoke test
+
+The package job builds the committed source twice and compares the ZIPs, then
+runs `python tools/check_packaged_replay.py preview.zip`. The smoke test extracts
+the ZIP into a fresh directory and runs its bundled CLI and example against a
+separate, disposable database. It checks that dry-run leaves the database
+unchanged, that approval adds exactly one event and moves the intended spool
+from 500 g to 425 g, and that the two other capture rows stay unresolved.
+Expected estimated usage is 75 g. This tests the portable source package on
+Linux, not the live Windows/Studio adapter, printer hardware, or report extra.
+
 ## Operator test on Windows
 
 1. Download the development source and extract it to a **new local folder**. Open Windows PowerShell 5.1 in that folder. Run `py -3 -m unittest -v`. The optional report test skips unless its packages are installed.

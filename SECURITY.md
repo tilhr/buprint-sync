@@ -4,7 +4,7 @@ The capture adapter reads an existing interactive session. It uses Windows UI Au
 
 Studio retains its own network behavior. The inventory utility has no cloud client. Reports can disclose stock, physical labels and timestamps. Keep workstation paths, screenshots, raw transcripts, inventory files and credentials out of public reports.
 
-Use the maintainer's private contact channel listed on the GitHub profile for a sensitive report. Give the affected version, impact and a synthetic example. Public issues are appropriate for ordinary layout compatibility problems.
+[Report a security vulnerability privately on GitHub](https://github.com/tilhr/buprint-sync/security/advisories/new). Do not post secrets, personal data or real inventory records in a public issue. Give the affected version, impact and a synthetic example. Public issues are appropriate for ordinary layout compatibility problems.
 
 The inventory engine uses parameterized SQLite operations with foreign keys, an application ID, explicit schema checks and transactions. Imports, restores and exports target local files. An interrupted write to SQLite rolls back or recovers through its own journal. A process termination can leave a temporary staging directory. Backups use SQLite's backup API and are checked before publication. Keep the database on trusted local storage. The application does not encrypt private data at rest.
 

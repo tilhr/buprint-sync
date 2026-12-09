@@ -1,3 +1,14 @@
+<!-- provenloom-banner:start -->
+<picture>
+  <source media="(max-width: 520px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tilhr/buprint-sync/main/assets/readme-banner/v2-thin/calibration-grid/compact-dark.svg">
+  <source media="(max-width: 520px)" srcset="https://raw.githubusercontent.com/tilhr/buprint-sync/main/assets/readme-banner/v2-thin/calibration-grid/compact-light.svg">
+  <source media="(max-width: 760px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tilhr/buprint-sync/main/assets/readme-banner/v2-thin/calibration-grid/medium-dark.svg">
+  <source media="(max-width: 760px)" srcset="https://raw.githubusercontent.com/tilhr/buprint-sync/main/assets/readme-banner/v2-thin/calibration-grid/medium-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tilhr/buprint-sync/main/assets/readme-banner/v2-thin/calibration-grid/wide-dark.svg">
+  <img width="100%" alt="buprint Sync decorative banner." src="https://raw.githubusercontent.com/tilhr/buprint-sync/main/assets/readme-banner/v2-thin/calibration-grid/wide-light.svg">
+</picture>
+<!-- provenloom-banner:end -->
+
 # buprint Sync
 
 A local filament inventory for people who want to know which physical spool a slicer record belongs to and how much filament remains. The inventory lives in a SQLite file you control. You can use it with physical measurements alone, or reconcile it against the spools visible in Bambu Studio.

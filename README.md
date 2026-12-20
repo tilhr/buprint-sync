@@ -13,13 +13,13 @@
 
 A local filament inventory for people who want to know which physical spool a slicer record belongs to and how much filament remains. The inventory lives in a SQLite file you control. You can use it with physical measurements alone, or reconcile it against the spools visible in Bambu Studio.
 
-**Development preview. Live Windows qualification is pending.** The portable inventory engine and read-only Windows capture adapter are available in source. The tagged 0.3.2 bridge remains available for comparison. Independent community project under the MIT License.
+**Start with the offline replay.** Download `buprint-sync-source.zip` and `SHA256SUMS.txt` from the [current development preview](https://github.com/tilhr/buprint-sync/releases/tag/v0.8.0-dev.1), verify the ZIP against the published checksum, then extract it. An [older bridge preview](https://github.com/tilhr/buprint-sync/releases/tag/v0.3.2-public) remains available for comparison. Independent community project under the MIT License.
 
-## Try a complete review
+## Reproduce an offline review
 
-**Expected result:** One spool is approved, estimated use is **75 g**, and two rows stay unresolved. This is a synthetic replay, not a live Windows test.
+**Expected result:** One spool is approved, estimated use is **75 g**, and two rows stay unresolved. This is bundled synthetic data, not a live capture or a measurement of real filament depletion.
 
-From an extracted source checkout, use Python 3.10 or later. The following commands start an inventory in the current directory, use an invented Studio transcript, and approve one physical spool. The `ingest` command takes two files because live capture reads the view twice. Passing the same example twice is a synthetic replay.
+From the extracted source folder or a clean checkout, use Python 3.10 or later in a fresh copy with no existing inventory database. The following commands create a local demo inventory, use an invented Studio transcript, and approve one synthetic spool. The `ingest` command takes two files because live capture reads the view twice. Passing the same example twice is a synthetic replay.
 
 ```sh
 python buprint.py init
@@ -31,7 +31,7 @@ python buprint.py approve demo 1 FL-90-01
 python buprint.py usage
 ```
 
-The capture has three rows and 590 g of filament. Only one physical spool is registered. After approval, the registered spool has **425 g** remaining. The two demo PLA spools deliberately share a color. Capture observations do not create inventory or spend stock by themselves.
+The capture has three rows and 590 g of filament. Only one physical spool is registered. After approval, the registered spool has **425 g** remaining. The two demo PLA spools deliberately share a color. Capture observations do not create inventory or change stock by themselves. The dry run leaves the database unchanged; explicit approval records the estimated change.
 
 ## How data moves
 
@@ -50,6 +50,8 @@ A spool ID belongs to one physical spool. A row position belongs to one named ca
 
 ## Windows capture
 
+The read-only adapter captures observations for review; it does not establish physical spool identity or authorize stock changes. Public qualification of live capture is still pending for specific Windows and Bambu Studio combinations. Passing the offline Windows CI job is not a live Studio qualification.
+
 Open one Studio window. Select **Filament Manager → All**, clear filters, display every spool on one page, and turn off grouping or expand every group. Independently count the rows, including depleted spools. Use an interactive Windows PowerShell 5.1 session with the Python launcher, and keep the Studio view steady.
 
 ```powershell
@@ -64,8 +66,8 @@ Skip initialization when the inventory already exists. Type `CAPTURE` at the pro
 
 | Component | Requirement | Evidence |
 | --- | --- | --- |
-| Portable inventory CLI | Python 3.10+, standard-library SQLite, local filesystem supporting hard links | Offline Linux regression tests and clean virtual-environment installation |
-| Live adapter | Interactive Windows desktop, PowerShell 5.1, Python launcher, supported English single-page Studio layout | Maintainer-reported private live capture. Public build needs version-specific acceptance. |
+| Portable inventory CLI | Python 3.10+, standard-library SQLite, local filesystem supporting hard links | Offline Linux, Windows and macOS regression matrix; extracted ZIP replay and installed CLI checks on Linux |
+| Live adapter | Interactive Windows desktop, PowerShell 5.1, Python launcher, supported English single-page Studio layout | Operator-specific capture is separate from the offline suite. Public qualification is pending. |
 | Excel and PDF generation | Optional Python packages in the reports extra | Synthetic export, workbook read-back and PDF checks on Linux |
 | Automation | Local command invocation and JSON output | Offline CLI tests. Live capture requires operator confirmation. |
 
